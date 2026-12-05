@@ -1,0 +1,71 @@
+/* 阶段 1 只提供中性的基础样式，正式的界面设计在阶段 5。 */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    'Noto Sans CJK SC',
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f4f5f7;
+  color: #1f2933;
+}
+
+.frame {
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.frame h1 {
+  margin: 0 0 1rem;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.status {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #4b5563;
+  font-size: 1rem;
+}
+
+.status-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #9aa5b1;
+}
+
+.status[data-status='connected'] .status-dot {
+  background: #2f9e44;
+}
+
+.status[data-status='disconnected'] .status-dot {
+  background: #e03131;
+}

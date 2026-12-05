@@ -1,0 +1,5 @@
+node_modules/
+matches/
+dist/
+.DS_Store
+*.local

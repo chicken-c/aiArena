@@ -317,7 +317,7 @@ type MatchEvent =
 
 ### 阶段 1：项目骨架与本地运行
 
-状态：未开始
+状态：进行中。骨架文件已写完，尚未验证（`npm install`、`npm run typecheck`、`npm test`、`npm run dev` 都还没有运行），验证已按用户要求暂停（2026-12-05）。
 
 - **目标**：一条命令启动服务端和界面。
 - **模块**：package.json、TypeScript 配置、Vite、Express、Vitest、空白页面框架。
