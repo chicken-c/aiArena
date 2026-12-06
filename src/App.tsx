@@ -1,22 +1,30 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { MatchReviewRecord, PublicMatchRecord } from '../server/store';
 import { createMatch, finishMatch, getMatchReview, getMatchTimeline, getPublicMatch } from './api';
+import { AudioController } from './audio/audioController';
+import { buildNarrationForEvent, countBidsInCurrentLot } from './audio/narrationScript';
 import { AiPanels } from './components/AiPanels';
+import { AuctionHall3D } from './components/AuctionHall3D';
 import { AuctionStage } from './components/AuctionStage';
+import { BroadcastSubtitle } from './components/BroadcastSubtitle';
 import { DecisionInspector } from './components/DecisionInspector';
+import { ReviewPanel } from './components/ReviewPanel';
 import { Timeline } from './components/Timeline';
-import { TopBar } from './components/TopBar';
+import { TopBar, type ArenaViewMode } from './components/TopBar';
 import {
   getActiveLotContext,
   getCurrentEvent,
   getCurrentLotDecisions,
   getCurrentSnapshot,
   getLatestDecision,
+  getPlayerTheme,
   getStepDelayMs,
   INITIAL_PLAYBACK_STATE,
   isAtMatchEnd,
+  PLAYER_STATUS_LABELS,
   playbackReducer,
 } from './playback';
+import { buildAuctionSceneState } from './scene/auctionSceneState';
 
 export default function App() {
   const [match, setMatch] = useState<PublicMatchRecord | null>(null);
@@ -29,6 +37,28 @@ export default function App() {
   const [reviewError, setReviewError] = useState<string | null>(null);
 
   const [playback, dispatch] = useReducer(playbackReducer, INITIAL_PLAYBACK_STATE);
+
+  const audioRef = useRef<AudioController | null>(null);
+  if (!audioRef.current) {
+    audioRef.current = new AudioController();
+  }
+  const [sfxEnabled, setSfxEnabled] = useState(true);
+  const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [volume, setVolume] = useState(0.75);
+  const lastSpokenSeqRef = useRef<number | null>(null);
+
+  const [viewMode, setViewMode] = useState<ArenaViewMode>('3d');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'inspector' | 'timeline'>('inspector');
+  const [resetCameraSignal, setResetCameraSignal] = useState(0);
+  const [dismissReviewOverlay, setDismissReviewOverlay] = useState(false);
+
+  useEffect(() => {
+    const controller = audioRef.current;
+    return () => {
+      controller?.dispose();
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -79,7 +109,13 @@ export default function App() {
   const atEnd = isAtMatchEnd(playback);
 
   useEffect(() => {
-    if (!atEnd || !match || review || reviewLoading) {
+    if (!atEnd) {
+      setDismissReviewOverlay(false);
+    }
+  }, [atEnd]);
+
+  useEffect(() => {
+    if (!atEnd || !match || review) {
       return;
     }
     let cancelled = false;
@@ -111,7 +147,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [atEnd, match, review, reviewLoading]);
+  }, [atEnd, match, review]);
 
   const playerIndexById = useMemo(() => {
     const map = new Map<string, number>();
@@ -140,6 +176,142 @@ export default function App() {
   );
   const lotDecisions = getCurrentLotDecisions(playback.events, playback.currentIndex);
   const currentDecision = getLatestDecision(playback.events, playback.currentIndex);
+
+  const sceneState = useMemo(
+    () => buildAuctionSceneState(currentEvent, snapshot, lotContext, playerIndexById),
+    [currentEvent, snapshot, lotContext, playerIndexById],
+  );
+
+  const bidsInCurrentLot = useMemo(
+    () => countBidsInCurrentLot(playback.events, playback.currentIndex),
+    [playback.events, playback.currentIndex],
+  );
+
+  const subtitleCue = useMemo(() => {
+    if (!currentEvent) {
+      return null;
+    }
+    return buildNarrationForEvent(currentEvent, {
+      playerNameById,
+      lotsById,
+      bidsInCurrentLot,
+      lotIndex: lotContext?.lotIndex,
+      totalLots: match?.lots.length ?? 10,
+    }).subtitle;
+  }, [currentEvent, playerNameById, lotsById, bidsInCurrentLot, lotContext?.lotIndex, match?.lots.length]);
+
+  useEffect(() => {
+    const controller = audioRef.current;
+    if (!controller || !currentEvent) {
+      return;
+    }
+    if (lastSpokenSeqRef.current === currentEvent.seq) {
+      return;
+    }
+    lastSpokenSeqRef.current = currentEvent.seq;
+    controller.presentEvent(
+      currentEvent,
+      {
+        playerNameById,
+        lotsById,
+        bidsInCurrentLot,
+        lotIndex: lotContext?.lotIndex,
+        totalLots: match?.lots.length ?? 10,
+      },
+      playback.speed,
+    );
+  }, [
+    currentEvent,
+    playerNameById,
+    lotsById,
+    bidsInCurrentLot,
+    lotContext?.lotIndex,
+    match?.lots.length,
+    playback.speed,
+  ]);
+
+  useEffect(() => {
+    if (!playback.isPlaying && playback.speed > 2) {
+      audioRef.current?.stopSpeech();
+    }
+  }, [playback.isPlaying, playback.speed]);
+
+  const handleTogglePlay = () => {
+    const controller = audioRef.current;
+    controller?.unlock();
+    if (playback.isPlaying) {
+      controller?.stopSpeech();
+    } else if (currentEvent && playback.currentIndex === 0 && lastSpokenSeqRef.current === currentEvent.seq) {
+      controller?.presentEvent(
+        currentEvent,
+        {
+          playerNameById,
+          lotsById,
+          bidsInCurrentLot,
+          lotIndex: lotContext?.lotIndex,
+          totalLots: match?.lots.length ?? 10,
+        },
+        playback.speed,
+      );
+    }
+    dispatch({ type: 'togglePlay' });
+  };
+
+  const handleReplay = () => {
+    audioRef.current?.unlock();
+    audioRef.current?.stopSpeech();
+    lastSpokenSeqRef.current = null;
+    dispatch({ type: 'replay' });
+  };
+
+  const handlePrev = () => {
+    audioRef.current?.unlock();
+    audioRef.current?.stopSpeech();
+    dispatch({ type: 'prev' });
+  };
+
+  const handleNext = () => {
+    audioRef.current?.unlock();
+    audioRef.current?.stopSpeech();
+    dispatch({ type: 'next' });
+  };
+
+  const handleSeek = (index: number) => {
+    audioRef.current?.unlock();
+    audioRef.current?.stopSpeech();
+    dispatch({ type: 'seek', index });
+  };
+
+  const handleChangeSpeed = (speed: typeof playback.speed) => {
+    audioRef.current?.unlock();
+    if (speed > 2) {
+      audioRef.current?.stopSpeech();
+    }
+    dispatch({ type: 'setSpeed', speed });
+  };
+
+  const handleJumpToEnd = () => {
+    audioRef.current?.unlock();
+    audioRef.current?.stopSpeech();
+    dispatch({ type: 'jumpToEnd' });
+  };
+
+  const handleToggleSfx = () => {
+    const next = !sfxEnabled;
+    setSfxEnabled(next);
+    audioRef.current?.setSfxEnabled(next);
+  };
+
+  const handleToggleTts = () => {
+    const next = !ttsEnabled;
+    setTtsEnabled(next);
+    audioRef.current?.setTtsEnabled(next);
+  };
+
+  const handleChangeVolume = (nextVolume: number) => {
+    setVolume(nextVolume);
+    audioRef.current?.setVolume(nextVolume);
+  };
 
   const lotLabel = (() => {
     if (!match) {
@@ -179,8 +351,14 @@ export default function App() {
     );
   }
 
+  const handleSelectPlayerIn3D = (playerId: string) => {
+    setSelectedPlayerId(playerId);
+    setDrawerTab('inspector');
+    setDrawerOpen(true);
+  };
+
   return (
-    <div className="arena-shell">
+    <div className={`arena-shell ${viewMode === '3d' ? 'mode-3d' : 'mode-data'}`}>
       <TopBar
         lotLabel={lotLabel}
         currentIndex={playback.currentIndex}
@@ -188,60 +366,272 @@ export default function App() {
         isPlaying={playback.isPlaying}
         isAtEnd={atEnd}
         speed={playback.speed}
-        onTogglePlay={() => dispatch({ type: 'togglePlay' })}
-        onReplay={() => dispatch({ type: 'replay' })}
-        onPrev={() => dispatch({ type: 'prev' })}
-        onNext={() => dispatch({ type: 'next' })}
-        onChangeSpeed={(speed) => dispatch({ type: 'setSpeed', speed })}
-        onJumpToEnd={() => dispatch({ type: 'jumpToEnd' })}
+        sfxEnabled={sfxEnabled}
+        ttsEnabled={ttsEnabled}
+        volume={volume}
+        viewMode={viewMode}
+        onTogglePlay={handleTogglePlay}
+        onReplay={handleReplay}
+        onPrev={handlePrev}
+        onNext={handleNext}
+        onChangeSpeed={handleChangeSpeed}
+        onJumpToEnd={handleJumpToEnd}
+        onToggleSfx={handleToggleSfx}
+        onToggleTts={handleToggleTts}
+        onChangeVolume={handleChangeVolume}
+        onResetCamera={() => setResetCameraSignal((n) => n + 1)}
+        onChangeViewMode={setViewMode}
       />
 
-      <main className="arena-main">
-        <AiPanels
-          players={snapshot?.players ?? []}
-          playerInfos={match.players}
-          lotsById={lotsById}
-          selectedPlayerId={selectedPlayerId}
-          onSelectPlayer={setSelectedPlayerId}
-        />
+      {viewMode === '3d' ? (
+        <main className="stage-3d-viewport">
+          <AuctionHall3D
+            sceneState={sceneState}
+            resetCameraSignal={resetCameraSignal}
+            selectedPlayerId={selectedPlayerId}
+            onSelectPlayer={handleSelectPlayerIn3D}
+          />
 
-        <AuctionStage
-          currentEvent={currentEvent}
-          snapshot={snapshot}
-          lotContext={lotContext}
-          lotDecisions={lotDecisions}
-          allLots={match.lots}
-          playerIndexById={playerIndexById}
-          playerNameById={playerNameById}
-          isAtEnd={atEnd}
-          review={atEnd ? review : null}
-          reviewLoading={reviewLoading}
-          reviewError={reviewError}
-          onSeek={(index) => dispatch({ type: 'seek', index })}
-          onReplay={() => dispatch({ type: 'replay' })}
-        />
+          {/* 左上：紧凑拍品卡 + 左侧 AI 状态条 */}
+          <aside className="hud-left-column" aria-label="拍品与选手概览">
+            <div className="hud-glass hud-lot-card">
+              {lotContext ? (
+                <>
+                  <div className="hud-lot-header">
+                    <span className="hud-lot-index">
+                      第 {lotContext.lotIndex}/{lotContext.totalLots} 件
+                    </span>
+                    <span className="hud-lot-tags">
+                      {lotContext.lot.category} · {lotContext.lot.rarity} · {lotContext.lot.condition}
+                    </span>
+                  </div>
+                  <div className="hud-lot-title">{lotContext.lot.name}</div>
+                  <div className="hud-lot-prices num">
+                    <span>参考 ¥{lotContext.lot.referencePrice.toLocaleString('zh-CN')}</span>
+                    <span>起拍 ¥{lotContext.lot.openingPrice.toLocaleString('zh-CN')}</span>
+                    <span>加价 +¥{lotContext.lot.minIncrement.toLocaleString('zh-CN')}</span>
+                  </div>
+                  {snapshot?.lot?.highestPrice !== null && snapshot?.lot?.highestPrice !== undefined && (
+                    <div className="hud-lot-highest num">
+                      当前最高：¥{snapshot.lot.highestPrice.toLocaleString('zh-CN')}（
+                      {snapshot.lot.highestBidderId
+                        ? playerNameById.get(snapshot.lot.highestBidderId) ?? snapshot.lot.highestBidderId
+                        : '—'}
+                      ）
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="hud-lot-empty">
+                  <div className="hud-lot-title">
+                    {atEnd ? '本场拍卖已结束' : 'AI 拍卖厅准备就绪'}
+                  </div>
+                  <div className="hud-lot-tags">
+                    {atEnd ? '可查看赛后复盘或返回现场回放' : '点击顶部「播放」开始观战'}
+                  </div>
+                </div>
+              )}
+            </div>
 
-        <DecisionInspector
-          currentDecision={currentDecision}
-          events={playback.events}
-          currentIndex={playback.currentIndex}
-          strategies={match.strategies}
-          selectedPlayerId={selectedPlayerId}
-          playerIndexById={playerIndexById}
-          playerNameById={playerNameById}
-          onSelectPlayer={setSelectedPlayerId}
-          onSeek={(index) => dispatch({ type: 'seek', index })}
-        />
-      </main>
+            <div className="hud-ai-strip">
+              {(snapshot?.players ?? []).map((player, idx) => {
+                const theme = getPlayerTheme(idx);
+                const isSelected = selectedPlayerId === player.id;
+                return (
+                  <button
+                    key={player.id}
+                    type="button"
+                    className={`hud-glass hud-ai-chip status-${player.status} ${isSelected ? 'selected' : ''}`}
+                    style={{ borderLeftColor: theme.accent }}
+                    onClick={() => handleSelectPlayerIn3D(player.id)}
+                  >
+                    <div className="hud-ai-chip-top">
+                      <span className="hud-ai-rank">#{player.rank}</span>
+                      <span className="hud-ai-name">{player.name}</span>
+                      <span className="hud-ai-status">{PLAYER_STATUS_LABELS[player.status]}</span>
+                    </div>
+                    <div className="hud-ai-chip-bottom num">
+                      <span>现金 ¥{player.cash.toLocaleString('zh-CN')}</span>
+                      <span>已购 {player.purchasedLotIds.length} 件</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
 
-      <Timeline
-        events={playback.events}
-        currentIndex={playback.currentIndex}
-        players={match.players}
-        playerIndexById={playerIndexById}
-        playerNameById={playerNameById}
-        onSeek={(index) => dispatch({ type: 'seek', index })}
-      />
+          {/* 右侧：可折叠深度分析抽屉 */}
+          <div className={`hud-right-drawer-wrap ${drawerOpen ? 'open' : ''}`}>
+            <button
+              type="button"
+              className="hud-glass hud-drawer-toggle"
+              onClick={() => setDrawerOpen((prev) => !prev)}
+            >
+              {drawerOpen ? '收起分析 ›' : '‹ 深度分析'}
+            </button>
+
+            {drawerOpen && (
+              <aside className="hud-glass hud-drawer-body" aria-label="深度分析抽屉">
+                <div className="hud-drawer-tabs">
+                  <button
+                    type="button"
+                    className={`hud-drawer-tab ${drawerTab === 'inspector' ? 'active' : ''}`}
+                    onClick={() => setDrawerTab('inspector')}
+                  >
+                    决策与策略
+                  </button>
+                  <button
+                    type="button"
+                    className={`hud-drawer-tab ${drawerTab === 'timeline' ? 'active' : ''}`}
+                    onClick={() => setDrawerTab('timeline')}
+                  >
+                    完整时间线
+                  </button>
+                </div>
+
+                <div className="hud-drawer-scroll">
+                  {drawerTab === 'inspector' ? (
+                    <DecisionInspector
+                      currentDecision={currentDecision}
+                      events={playback.events}
+                      currentIndex={playback.currentIndex}
+                      strategies={match.strategies}
+                      selectedPlayerId={selectedPlayerId}
+                      playerIndexById={playerIndexById}
+                      playerNameById={playerNameById}
+                      onSelectPlayer={setSelectedPlayerId}
+                      onSeek={handleSeek}
+                    />
+                  ) : (
+                    <Timeline
+                      events={playback.events}
+                      currentIndex={playback.currentIndex}
+                      players={match.players}
+                      playerIndexById={playerIndexById}
+                      playerNameById={playerNameById}
+                      onSeek={handleSeek}
+                    />
+                  )}
+                </div>
+              </aside>
+            )}
+          </div>
+
+          {/* 底部：电视转播级实时解说字幕 */}
+          <div className="hud-bottom-subtitle">
+            <BroadcastSubtitle
+              cue={subtitleCue}
+              playerIndexById={playerIndexById}
+              speed={playback.speed}
+              ttsEnabled={ttsEnabled}
+              isPlaying={playback.isPlaying}
+            />
+          </div>
+
+          {/* 赛后复盘浮层（3D 模式下自动弹出，支持关闭回到 3D 现场） */}
+          {atEnd && !dismissReviewOverlay && (
+            <div className="hud-review-overlay">
+              <div className="hud-review-modal">
+                <div className="hud-review-toolbar">
+                  <span className="hud-review-badge">赛后复盘 · 真实价值揭晓</span>
+                  <div className="hud-review-actions">
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setDismissReviewOverlay(true)}
+                    >
+                      返回 3D 现场
+                    </button>
+                    <button type="button" className="btn btn-primary" onClick={handleReplay}>
+                      重新回放
+                    </button>
+                  </div>
+                </div>
+
+                <div className="hud-review-scroll">
+                  {reviewLoading && <div className="state-card">正在加载赛后真实价值复盘…</div>}
+                  {reviewError && <div className="state-card error">{reviewError}</div>}
+                  {review && (
+                    <ReviewPanel
+                      review={review}
+                      playerIndexById={playerIndexById}
+                      onSeek={handleSeek}
+                      onReplay={handleReplay}
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {atEnd && dismissReviewOverlay && review && (
+            <button
+              type="button"
+              className="hud-glass hud-reopen-review"
+              onClick={() => setDismissReviewOverlay(false)}
+            >
+              查看赛后复盘
+            </button>
+          )}
+        </main>
+      ) : (
+        <>
+          <BroadcastSubtitle
+            cue={subtitleCue}
+            playerIndexById={playerIndexById}
+            speed={playback.speed}
+            ttsEnabled={ttsEnabled}
+            isPlaying={playback.isPlaying}
+          />
+
+          <main className="arena-main">
+            <AiPanels
+              players={snapshot?.players ?? []}
+              playerInfos={match.players}
+              lotsById={lotsById}
+              selectedPlayerId={selectedPlayerId}
+              onSelectPlayer={setSelectedPlayerId}
+            />
+
+            <AuctionStage
+              currentEvent={currentEvent}
+              snapshot={snapshot}
+              lotContext={lotContext}
+              lotDecisions={lotDecisions}
+              allLots={match.lots}
+              playerIndexById={playerIndexById}
+              playerNameById={playerNameById}
+              isAtEnd={atEnd}
+              review={atEnd ? review : null}
+              reviewLoading={reviewLoading}
+              reviewError={reviewError}
+              onSeek={handleSeek}
+              onReplay={handleReplay}
+            />
+
+            <DecisionInspector
+              currentDecision={currentDecision}
+              events={playback.events}
+              currentIndex={playback.currentIndex}
+              strategies={match.strategies}
+              selectedPlayerId={selectedPlayerId}
+              playerIndexById={playerIndexById}
+              playerNameById={playerNameById}
+              onSelectPlayer={setSelectedPlayerId}
+              onSeek={handleSeek}
+            />
+          </main>
+
+          <Timeline
+            events={playback.events}
+            currentIndex={playback.currentIndex}
+            players={match.players}
+            playerIndexById={playerIndexById}
+            playerNameById={playerNameById}
+            onSeek={handleSeek}
+          />
+        </>
+      )}
     </div>
   );
 }
