@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "id": "builtin-conservative",
+    "name": "现金保守派",
+    "author": "内置示例策略"
+  },
+  "rationale": "高度重视现金安全：前中期保留 45% 初始资金（4500 元），只以较低出价上限捡漏被低估的商品；直到最后 2 件商品才解除资金保留，利用充足现金收割残局。",
+  "valuation": {
+    "categoryFactor": {
+      "瓷器": 1.0,
+      "书画": 1.0,
+      "珠宝": 0.95,
+      "钟表": 1.0,
+      "杂项": 1.05
+    },
+    "rarityFactor": {
+      "常见": 0.85,
+      "少见": 1.05,
+      "稀有": 1.2
+    },
+    "conditionFactor": {
+      "完好": 1.05,
+      "轻微瑕疵": 0.9,
+      "明显损伤": 0.6
+    }
+  },
+  "bidding": {
+    "maxBidRatio": 0.75,
+    "jumpSteps": 1
+  },
+  "reserve": {
+    "ratio": 0.45,
+    "releaseAtItemsLeft": 2
+  },
+  "risk": {
+    "maxBidsPerLot": 5
+  },
+  "preference": {
+    "categoryInterest": {
+      "瓷器": 1.0,
+      "书画": 1.0,
+      "珠宝": 0.95,
+      "钟表": 1.0,
+      "杂项": 1.05
+    }
+  },
+  "adaptations": [
+    {
+      "note": "最后 3 件商品若仍处于第 3 名及以后，降低保留比例至 0.15 并提高上限至 0.9",
+      "when": {
+        "itemsLeftAtMost": 3,
+        "rankAtLeast": 3
+      },
+      "then": {
+        "maxBidRatio": 0.9,
+        "reserveRatio": 0.15
+      }
+    }
+  ]
+}

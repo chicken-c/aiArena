@@ -8,6 +8,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "match": "tsx scripts/match.ts",
+    "strategy:check": "tsx scripts/strategy-check.ts",
+    "export:prompt": "tsx scripts/export-prompt.ts",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {

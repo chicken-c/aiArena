@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "id": "builtin-steady",
+    "name": "稳健估值派",
+    "author": "内置示例策略"
+  },
+  "rationale": "以稳健估值为核心：重视稀有度与完好成色带来的溢价，对明显损伤品严格折价。每次按最低加价稳步跟进，保留 20% 初始资金应对中后程，最后 3 件解除资金保留，单件最多出价 4 次避免情绪化追高。",
+  "valuation": {
+    "categoryFactor": {
+      "瓷器": 1.05,
+      "书画": 1.05,
+      "珠宝": 1.0,
+      "钟表": 0.95,
+      "杂项": 1.0
+    },
+    "rarityFactor": {
+      "常见": 0.9,
+      "少见": 1.1,
+      "稀有": 1.25
+    },
+    "conditionFactor": {
+      "完好": 1.1,
+      "轻微瑕疵": 0.95,
+      "明显损伤": 0.65
+    }
+  },
+  "bidding": {
+    "maxBidRatio": 0.85,
+    "jumpSteps": 1
+  },
+  "reserve": {
+    "ratio": 0.2,
+    "releaseAtItemsLeft": 3
+  },
+  "risk": {
+    "maxBidsPerLot": 4
+  },
+  "preference": {
+    "categoryInterest": {
+      "瓷器": 1.05,
+      "书画": 1.0,
+      "珠宝": 1.0,
+      "钟表": 0.95,
+      "杂项": 1.0
+    }
+  },
+  "adaptations": [
+    {
+      "note": "后半程若排名第 3 或第 4，适当提高出价上限至 0.92",
+      "when": {
+        "itemsLeftAtMost": 4,
+        "rankAtLeast": 3
+      },
+      "then": {
+        "maxBidRatio": 0.92
+      }
+    }
+  ]
+}

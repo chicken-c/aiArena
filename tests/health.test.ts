@@ -37,4 +37,12 @@ describe('GET /api/health', () => {
 
     expect(response.status).toBe(404);
   });
+
+  it('未知的接口路径返回 JSON 格式的 404', async () => {
+    const response = await fetch(`${baseUrl}/api/nothing`);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    await expect(response.json()).resolves.toEqual({ error: '接口不存在' });
+  });
 });

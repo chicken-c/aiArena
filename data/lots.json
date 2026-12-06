@@ -1,0 +1,102 @@
+[
+  {
+    "id": "lot-01",
+    "name": "清中期青花缠枝莲纹盘",
+    "category": "瓷器",
+    "rarity": "少见",
+    "condition": "完好",
+    "description": "盘心绘缠枝莲纹，釉色温润，口径约 22 厘米。同类器物中保存完好的不多。",
+    "referencePrice": 3000,
+    "trueValue": 3910
+  },
+  {
+    "id": "lot-02",
+    "name": "近代名家山水立轴",
+    "category": "书画",
+    "rarity": "稀有",
+    "condition": "轻微瑕疵",
+    "description": "名家晚年所作，笔墨沉厚。画面右下角有轻微水渍，不影响整体观感。",
+    "referencePrice": 4500,
+    "trueValue": 5280
+  },
+  {
+    "id": "lot-03",
+    "name": "祖母绿项链",
+    "category": "珠宝",
+    "rarity": "稀有",
+    "condition": "完好",
+    "description": "主石约 4 克拉，颜色浓艳，净度高，配钻石镶托，附宝石鉴定证书。",
+    "referencePrice": 6500,
+    "trueValue": 8460
+  },
+  {
+    "id": "lot-04",
+    "name": "古董黄铜怀表",
+    "category": "钟表",
+    "rarity": "常见",
+    "condition": "完好",
+    "description": "二十世纪初瑞士制造，表壳包浆自然，走时正常。同型号存世量较大。",
+    "referencePrice": 1500,
+    "trueValue": 1380
+  },
+  {
+    "id": "lot-05",
+    "name": "民国粉彩花鸟瓶",
+    "category": "瓷器",
+    "rarity": "常见",
+    "condition": "明显损伤",
+    "description": "瓶身绘粉彩花鸟纹饰，口沿有一道冲线，底部有一处修补痕迹。",
+    "referencePrice": 2000,
+    "trueValue": 1210
+  },
+  {
+    "id": "lot-06",
+    "name": "沉香木雕山水摆件",
+    "category": "杂项",
+    "rarity": "少见",
+    "condition": "轻微瑕疵",
+    "description": "整料雕成，香气清幽。底座有一道旧裂，已经加固。",
+    "referencePrice": 3000,
+    "trueValue": 3260
+  },
+  {
+    "id": "lot-07",
+    "name": "名家篆刻石章",
+    "category": "杂项",
+    "rarity": "稀有",
+    "condition": "完好",
+    "description": "印文完整，边款清晰，附印谱著录。名家篆刻，流传有序。",
+    "referencePrice": 4000,
+    "trueValue": 2630
+  },
+  {
+    "id": "lot-08",
+    "name": "银质茶具三件套",
+    "category": "杂项",
+    "rarity": "常见",
+    "condition": "完好",
+    "description": "十九世纪末外销银茶壶、糖罐、奶罐各一件，款识清晰，保存完好。",
+    "referencePrice": 2000,
+    "trueValue": 2480
+  },
+  {
+    "id": "lot-09",
+    "name": "当代油画《暮色海岸》",
+    "category": "书画",
+    "rarity": "少见",
+    "condition": "完好",
+    "description": "布面油画，约 100 × 120 厘米。作者近年的作品在拍卖市场上成交活跃。",
+    "referencePrice": 6000,
+    "trueValue": 6590
+  },
+  {
+    "id": "lot-10",
+    "name": "天然珍珠胸针",
+    "category": "珠宝",
+    "rarity": "常见",
+    "condition": "轻微瑕疵",
+    "description": "十九世纪末法国制作，镶天然海水珍珠。其中一颗珍珠表面有轻微磨损。",
+    "referencePrice": 2500,
+    "trueValue": 1770
+  }
+]

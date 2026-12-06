@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "id": "builtin-focused",
+    "name": "类别聚焦派",
+    "author": "内置示例策略"
+  },
+  "rationale": "只聚焦瓷器与珠宝两大高潜力门类，对钟表和杂项大幅降低出价意愿；同时严格限制每件商品最多出价 2 次，快进快出，避免在单一拍品上陷入无休止拉锯战。",
+  "valuation": {
+    "categoryFactor": {
+      "瓷器": 1.15,
+      "书画": 1.0,
+      "珠宝": 1.15,
+      "钟表": 0.85,
+      "杂项": 0.9
+    },
+    "rarityFactor": {
+      "常见": 0.85,
+      "少见": 1.1,
+      "稀有": 1.3
+    },
+    "conditionFactor": {
+      "完好": 1.1,
+      "轻微瑕疵": 0.9,
+      "明显损伤": 0.6
+    }
+  },
+  "bidding": {
+    "maxBidRatio": 0.88,
+    "jumpSteps": 1
+  },
+  "reserve": {
+    "ratio": 0.15,
+    "releaseAtItemsLeft": 2
+  },
+  "risk": {
+    "maxBidsPerLot": 2
+  },
+  "preference": {
+    "categoryInterest": {
+      "瓷器": 1.25,
+      "书画": 0.95,
+      "珠宝": 1.25,
+      "钟表": 0.65,
+      "杂项": 0.7
+    }
+  },
+  "adaptations": [
+    {
+      "note": "仅剩最后 3 件商品时，放宽出价比例至 0.95 以避免空手而归",
+      "when": {
+        "itemsLeftAtMost": 3
+      },
+      "then": {
+        "maxBidRatio": 0.95
+      }
+    }
+  ]
+}

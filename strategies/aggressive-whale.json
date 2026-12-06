@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "id": "builtin-aggressive",
+    "name": "激进大步派",
+    "author": "内置示例策略"
+  },
+  "rationale": "主打前期压制与高估值抢拍：对稀有及书画、珠宝类拍品给出更高估值，每次出价跨 2 个加价单位以震慑对手，几乎不保留现金，力争尽早拿下高价值核心拍品。",
+  "valuation": {
+    "categoryFactor": {
+      "瓷器": 1.1,
+      "书画": 1.15,
+      "珠宝": 1.15,
+      "钟表": 1.0,
+      "杂项": 1.0
+    },
+    "rarityFactor": {
+      "常见": 0.95,
+      "少见": 1.15,
+      "稀有": 1.35
+    },
+    "conditionFactor": {
+      "完好": 1.15,
+      "轻微瑕疵": 1.0,
+      "明显损伤": 0.75
+    }
+  },
+  "bidding": {
+    "maxBidRatio": 0.96,
+    "jumpSteps": 2
+  },
+  "reserve": {
+    "ratio": 0.05,
+    "releaseAtItemsLeft": 4
+  },
+  "risk": {
+    "maxBidsPerLot": 6
+  },
+  "preference": {
+    "categoryInterest": {
+      "瓷器": 1.05,
+      "书画": 1.1,
+      "珠宝": 1.1,
+      "钟表": 0.95,
+      "杂项": 0.95
+    }
+  },
+  "adaptations": [
+    {
+      "note": "若排名跌至第 3 名及以后，将出价上限拉满至 1.0 并将保留资金降为 0",
+      "when": {
+        "rankAtLeast": 3
+      },
+      "then": {
+        "maxBidRatio": 1.0,
+        "reserveRatio": 0
+      }
+    }
+  ]
+}
